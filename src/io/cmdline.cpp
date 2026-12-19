@@ -1134,6 +1134,10 @@ bool parse_cmd_line(int argc, char **argv)
             }
             // Note this is now (Default)
             // This avoids the CPU intensive conversion on SBC's
+            else if (strcasecmp(s, "-mpeg2nosimd") == 0) {
+                vldp_set_mpeg2_no_simd(VLDP_TRUE);
+                printline("MPEG2 SIMD acceleration disabled");
+            }
             else if (strcasecmp(s, "-texturestream") == 0) {
                 if (video::get_textureaccess() == SDL_TEXTUREACCESS_TARGET)
                     printline("Reassigning TEXTUREACCESS_STREAMING");
