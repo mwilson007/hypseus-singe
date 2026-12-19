@@ -1,7 +1,7 @@
-name: Hypseus Singe Windows x64 (MMXEXT diagnostic)
+name: Hypseus Singe Windows x64 (SSE2 ABI repair)
 on:
   push:
-    branches: ['build/windows-x64-mpeg2-mmxext']
+    branches: ['build/windows-x64-sse2-repair']
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,6 +17,7 @@ jobs:
           install: >-
             base-devel
             git
+            patch
             autoconf
             automake
             libtool
@@ -74,6 +75,9 @@ jobs:
           export ACLOCAL_PATH=/usr/share/aclocal
           cmake --build build --parallel 4
           test -f build/hypseus.exe
+          gcc -O2 src/3rdparty/libmpeg2/sse2-abi-test.c build/3rdparty/lib/libmpeg2.a -o build/sse2-abi-test.exe
+          ./build/sse2-abi-test.exe | tee build/SSE2-ABI-TEST.txt
+          grep -Fx 'PASS: SSE2 copy and add preserve XMM6-XMM15' build/SSE2-ABI-TEST.txt
       - name: Package runtime and check version
         timeout-minutes: 5
         shell: msys2 {0}
@@ -84,8 +88,9 @@ jobs:
           cp build/hypseus.exe LICENSE package/
           cp -r pics fonts midi sound package/
           cp doc/hypinput*.ini doc/CmdLine.md package/
-          git diff a16e2521ee3233ef20c44e562008c47f4b4293df HEAD -- src/vldp/vldp.h src/vldp/vldp_internal.cpp src/io/cmdline.cpp doc/CmdLine.md > package/MPEG2-OPTION.patch
-          printf '%s\n' 'Custom Hypseus Singe: MMXEXT diagnostic build' 'Default on Windows x64: MMXEXT (0x05), no SSE2/SSE3.' 'Options: -mpeg2mmxext (0x05), -mpeg2mmx (0x01), -mpeg2nosimd (0x00), -mpeg2auto (CPU detection).' 'Remove other -mpeg2 options from the command before testing each mode. Restart Hypseus for each test.' 'Check hypseus.log for the actual MPEG2 acceleration mask and report results for both Daphne and Singe.' > package/README-MPEG2.txt
+          git diff a16e2521ee3233ef20c44e562008c47f4b4293df HEAD -- src/vldp/vldp.h src/vldp/vldp_internal.cpp src/io/cmdline.cpp doc/CmdLine.md src/cmake/modules/BuildLibMPEG2.cmake > package/MPEG2-OPTION.patch
+          printf '%s\n' 'Custom Hypseus Singe: Windows x64 SSE2 ABI repair' 'Default: automatic CPU detection with the patched SSE2 IDCT routines.' 'Fallback options: -mpeg2mmxext (0x05), -mpeg2mmx (0x01), -mpeg2nosimd (0x00), -mpeg2auto (CPU detection).' 'Remove old MPEG2 flags for the first playback test. Restart Hypseus for each mode.' 'Check hypseus.log for the actual MPEG2 acceleration mask. SSE2 is bit 0x08.' > package/README-MPEG2.txt
+          cp src/3rdparty/libmpeg2/windows-x64-sse2.patch src/3rdparty/libmpeg2/sse2-abi-test.c build/SSE2-ABI-TEST.txt package/
           # Include MSYS2 native runtime DLLs, including optional SDL codecs loaded dynamically.
           find /ucrt64/bin -maxdepth 1 -type f -iname '*.dll' -exec cp -t package {} +
           cp -r /ucrt64/share/licenses package/dependency-licenses
@@ -98,6 +103,6 @@ jobs:
           sha256sum hypseus.exe > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: hypseus-singe-windows-x64-mpeg2-mmxext
+          name: hypseus-singe-windows-x64-sse2-repair
           path: upstream/package/
           if-no-files-found: error
