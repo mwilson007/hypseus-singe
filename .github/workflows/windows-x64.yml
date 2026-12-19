@@ -1,7 +1,7 @@
-name: Hypseus Singe Windows x64 (selectable MPEG2 decoder)
+name: Hypseus Singe Windows x64 (MMXEXT diagnostic)
 on:
   push:
-    branches: ['build/windows-x64-mpeg2-option']
+    branches: ['build/windows-x64-mpeg2-mmxext']
   workflow_dispatch:
 permissions:
   contents: read
@@ -56,7 +56,7 @@ jobs:
           grep -Fx 'mingw-w64-ucrt-x86_64-sdl3-image 3.4.4-1' sdl-versions.txt
           grep -Fx 'mingw-w64-ucrt-x86_64-sdl3-ttf 3.2.2-3' sdl-versions.txt
           grep -Fx 'mingw-w64-ucrt-x86_64-sdl3-mixer 3.2.4-1' sdl-versions.txt
-      - name: Compile custom source with MPEG2 decoder selection
+      - name: Compile custom source with selectable MPEG2 acceleration
         shell: msys2 {0}
         run: |
           set -euxo pipefail
@@ -85,7 +85,7 @@ jobs:
           cp -r pics fonts midi sound package/
           cp doc/hypinput*.ini doc/CmdLine.md package/
           git diff a16e2521ee3233ef20c44e562008c47f4b4293df HEAD -- src/vldp/vldp.h src/vldp/vldp_internal.cpp src/io/cmdline.cpp doc/CmdLine.md > package/MPEG2-OPTION.patch
-          printf '%s\n' 'Custom Hypseus Singe v3.0.2: MPEG2 decoder selection' 'Add -mpeg2nosimd to your normal game command to disable MPEG2 SIMD acceleration.' 'Without the option, normal upstream acceleration selection is retained.' 'Use the option for affected Daphne and Singe games.' > package/README-MPEG2.txt
+          printf '%s\n' 'Custom Hypseus Singe: MMXEXT diagnostic build' 'Default on Windows x64: MMXEXT (0x05), no SSE2/SSE3.' 'Options: -mpeg2mmxext (0x05), -mpeg2mmx (0x01), -mpeg2nosimd (0x00), -mpeg2auto (CPU detection).' 'Remove other -mpeg2 options from the command before testing each mode. Restart Hypseus for each test.' 'Check hypseus.log for the actual MPEG2 acceleration mask and report results for both Daphne and Singe.' > package/README-MPEG2.txt
           # Include MSYS2 native runtime DLLs, including optional SDL codecs loaded dynamically.
           find /ucrt64/bin -maxdepth 1 -type f -iname '*.dll' -exec cp -t package {} +
           cp -r /ucrt64/share/licenses package/dependency-licenses
@@ -98,6 +98,6 @@ jobs:
           sha256sum hypseus.exe > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: hypseus-singe-windows-x64-mpeg2-option
+          name: hypseus-singe-windows-x64-mpeg2-mmxext
           path: upstream/package/
           if-no-files-found: error
