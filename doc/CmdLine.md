@@ -78,6 +78,7 @@ Refer also to **bezel arguments** [here](Bezels.md)
 | -luma <0-8>                      | Enable luminance filtering on MPEG video. [Default: 4]        |
 | -manymouse                       | Use the alternate ManyMouse input system. Provides *Absolute* coordinates on supported devices. |
 | -min_seek_delay \<ms>            | The minimum amount of milliseconds to force a seek to take (artificial delay). 0 = disabled. |
+| -mpeg2nosimd                     | Disable MPEG2 decoder SIMD acceleration for this game; useful when accelerated decoding causes artifacts. |
 | -monochrome                      | Display VLDP video as grayscale monochrome [Just a gimmick]   |
 | -nocrc                           | Disables CRC32 checking (not recommended).                    |
 | -nohwaccel                       | Disables hardware acceleration for SDL3. Only use this if hardware acceleration doesn't work. |
