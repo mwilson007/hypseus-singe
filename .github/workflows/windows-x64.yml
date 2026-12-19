@@ -1,0 +1,68 @@
+name: Hypseus Singe Windows x64
+on:
+  push:
+    branches: ['build/windows-x64']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: DirtBagXon/hypseus-singe
+          ref: a16e2521ee3233ef20c44e562008c47f4b4293df
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            base-devel
+            git
+            autoconf
+            automake
+            libtool
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-sdl3
+            mingw-w64-ucrt-x86_64-sdl3-ttf
+            mingw-w64-ucrt-x86_64-sdl3-image
+            mingw-w64-ucrt-x86_64-sdl3-mixer
+            mingw-w64-ucrt-x86_64-libvorbis
+            mingw-w64-ucrt-x86_64-libogg
+            mingw-w64-ucrt-x86_64-libzip
+            mingw-w64-ucrt-x86_64-zlib
+      - name: Compile clean upstream source
+        shell: msys2 {0}
+        run: |
+          set -euxo pipefail
+          git status --porcelain
+          git rev-parse HEAD
+          cmake -S src -B build -G "MSYS Makefiles" -DCMAKE_BUILD_TYPE=Release -DBUILD_SINGE=ON
+          cmake --build build --parallel 2
+          test -f build/hypseus.exe
+      - name: Package runtime and check version
+        shell: msys2 {0}
+        run: |
+          set -euxo pipefail
+          mkdir -p package/{roms,ram,vldp,singe}
+          cp build/hypseus.exe LICENSE package/
+          cp -r pics fonts midi sound package/
+          cp doc/hypinput*.ini package/
+          # Include MSYS2 native runtime DLLs, including optional SDL codecs loaded dynamically.
+          find /ucrt64/bin -maxdepth 1 -type f -iname '*.dll' -exec cp -t package {} +
+          git rev-parse HEAD > package/SOURCE-COMMIT.txt
+          pacman -Q > package/BUILD-PACKAGES.txt
+          cd package
+          ./hypseus.exe -version 2>&1 | tee VERSION.txt
+          sha256sum hypseus.exe > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hypseus-singe-windows-x64
+          path: package/
+          if-no-files-found: error
