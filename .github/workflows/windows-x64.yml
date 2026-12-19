@@ -10,12 +10,6 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: DirtBagXon/hypseus-singe
-          ref: a16e2521ee3233ef20c44e562008c47f4b4293df
-          fetch-depth: 0
-          persist-credentials: false
       - uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
@@ -43,10 +37,11 @@ jobs:
         shell: msys2 {0}
         run: |
           set -euxo pipefail
-          git config --local core.autocrlf false
-          git config --local core.filemode false
-          git checkout-index --all --force
-          git update-index --refresh
+          git -c core.autocrlf=false clone --no-checkout https://github.com/DirtBagXon/hypseus-singe.git upstream
+          cd upstream
+          git config core.autocrlf false
+          git config core.filemode false
+          git checkout --detach a16e2521ee3233ef20c44e562008c47f4b4293df
           test -z "$(git status --porcelain)"
           test -f /usr/share/aclocal/progtest.m4
           git rev-parse HEAD
@@ -57,6 +52,7 @@ jobs:
         shell: msys2 {0}
         run: |
           set -euxo pipefail
+          cd upstream
           mkdir -p package/{roms,ram,vldp,singe}
           cp build/hypseus.exe LICENSE package/
           cp -r pics fonts midi sound package/
@@ -71,5 +67,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: hypseus-singe-windows-x64
-          path: package/
+          path: upstream/package/
           if-no-files-found: error
