@@ -52,7 +52,13 @@ struct yuv_buf {
 enum { VLDP_FALSE = 0, VLDP_TRUE = 1 } typedef VLDP_BOOL;
 
 // Set once during command-line parsing, before the VLDP thread is started.
-void vldp_set_mpeg2_no_simd(VLDP_BOOL enabled);
+typedef enum {
+    VLDP_MPEG2_AUTO,
+    VLDP_MPEG2_MMX,
+    VLDP_MPEG2_MMXEXT,
+    VLDP_MPEG2_NOSIMD
+} VLDP_MPEG2_MODE;
+void vldp_set_mpeg2_mode(VLDP_MPEG2_MODE mode);
 
 // callback functions and state information provided to VLDP from the parent
 // thread
