@@ -102,6 +102,12 @@ struct precache_entry_s s_sPreCacheEntries[MAX_PRECACHE_FILES]; // struct array
 
 static FILE *g_mpeg_handle     = NULL; // mpeg file we currently have open
 static mpeg2dec_t *g_mpeg_data = NULL; // structure for libmpeg2's state
+static VLDP_BOOL g_mpeg2_no_simd = VLDP_FALSE;
+
+void vldp_set_mpeg2_no_simd(VLDP_BOOL enabled)
+{
+    g_mpeg2_no_simd = enabled;
+}
 static uint64_t g_frame_position[MAX_LDP_FRAMES] = {0}; // the file position of
                                                       // each I frame
 static Uint32 g_totalframes = 0; // total # of frames in the current mpeg
@@ -128,6 +134,10 @@ static uint32_t g_header_buf_size = 0; // size of the header buffer
 int idle_handler(void *surface)
 {
     int done = 0;
+
+    // libmpeg2 chooses its acceleration paths on the first initialization.
+    if (g_mpeg2_no_simd)
+        mpeg2_accel(0);
 
     g_mpeg_data = mpeg2_init();
 
