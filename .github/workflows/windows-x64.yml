@@ -46,6 +46,8 @@ jobs:
           test -f /usr/share/aclocal/progtest.m4
           git rev-parse HEAD
           cmake -S src -B build -G "MSYS Makefiles" -DCMAKE_BUILD_TYPE=Release -DBUILD_SINGE=ON
+          export ACLOCAL='aclocal --system-acdir=/usr/share/aclocal'
+          export ACLOCAL_PATH=/usr/share/aclocal
           cmake --build build --parallel 2
           test -f build/hypseus.exe
       - name: Package runtime and check version
