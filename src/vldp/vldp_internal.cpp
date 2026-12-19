@@ -102,12 +102,8 @@ struct precache_entry_s s_sPreCacheEntries[MAX_PRECACHE_FILES]; // struct array
 
 static FILE *g_mpeg_handle     = NULL; // mpeg file we currently have open
 static mpeg2dec_t *g_mpeg_data = NULL; // structure for libmpeg2's state
-// Diagnostic Windows x64 build: bypass SSE2 by default but retain MMXEXT.
-#if defined(_WIN64) && defined(__x86_64__)
-static VLDP_MPEG2_MODE g_mpeg2_mode = VLDP_MPEG2_MMXEXT;
-#else
+// Default to normal CPU detection after the Win64 SSE2 ABI repair.
 static VLDP_MPEG2_MODE g_mpeg2_mode = VLDP_MPEG2_AUTO;
-#endif
 
 void vldp_set_mpeg2_mode(VLDP_MPEG2_MODE mode)
 {
