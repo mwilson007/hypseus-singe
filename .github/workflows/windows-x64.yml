@@ -1,7 +1,7 @@
-name: Hypseus Singe Windows x64
+name: Hypseus Singe Windows x64 (matched SDL)
 on:
   push:
-    branches: ['build/windows-x64']
+    branches: ['build/windows-x64-sdl-matched']
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,6 +33,29 @@ jobs:
             mingw-w64-ucrt-x86_64-libogg
             mingw-w64-ucrt-x86_64-libzip
             mingw-w64-ucrt-x86_64-zlib
+      - name: Pin SDL libraries to official Hypseus 3.0.2 versions
+        shell: msys2 {0}
+        run: |
+          set -euxo pipefail
+          mkdir -p "$(cygpath -u "$RUNNER_TEMP")/sdl-pins"
+          cd "$(cygpath -u "$RUNNER_TEMP")/sdl-pins"
+          base=https://repo.msys2.org/mingw/ucrt64
+          packages=(
+            mingw-w64-ucrt-x86_64-sdl3-3.4.14-1-any.pkg.tar.zst
+            mingw-w64-ucrt-x86_64-sdl3-image-3.4.4-1-any.pkg.tar.zst
+            mingw-w64-ucrt-x86_64-sdl3-mixer-3.2.4-1-any.pkg.tar.zst
+            mingw-w64-ucrt-x86_64-sdl3-ttf-3.2.2-3-any.pkg.tar.zst
+          )
+          for pkg in "${packages[@]}"; do
+            curl --fail --location --retry 3 --remote-name "$base/$pkg"
+            curl --fail --location --retry 3 --remote-name "$base/$pkg.sig"
+          done
+          pacman -U --noconfirm "${packages[@]}"
+          pacman -Q mingw-w64-ucrt-x86_64-sdl3 mingw-w64-ucrt-x86_64-sdl3-image mingw-w64-ucrt-x86_64-sdl3-ttf mingw-w64-ucrt-x86_64-sdl3-mixer | tee sdl-versions.txt
+          grep -Fx 'mingw-w64-ucrt-x86_64-sdl3 3.4.14-1' sdl-versions.txt
+          grep -Fx 'mingw-w64-ucrt-x86_64-sdl3-image 3.4.4-1' sdl-versions.txt
+          grep -Fx 'mingw-w64-ucrt-x86_64-sdl3-ttf 3.2.2-3' sdl-versions.txt
+          grep -Fx 'mingw-w64-ucrt-x86_64-sdl3-mixer 3.2.4-1' sdl-versions.txt
       - name: Compile clean upstream source
         shell: msys2 {0}
         run: |
@@ -65,12 +88,13 @@ jobs:
           cp -r /ucrt64/share/licenses package/dependency-licenses
           git rev-parse HEAD > package/SOURCE-COMMIT.txt
           pacman -Q > package/BUILD-PACKAGES.txt
+          cp "$(cygpath -u "$RUNNER_TEMP")/sdl-pins/sdl-versions.txt" package/SDL-VERSIONS.txt
           cd package
           timeout 60s ./hypseus.exe -apiversion | tee VERSION.txt
           grep -Fx 'v3.0.2' VERSION.txt
           sha256sum hypseus.exe > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: hypseus-singe-windows-x64
+          name: hypseus-singe-windows-x64-sdl-3.4.14
           path: upstream/package/
           if-no-files-found: error
