@@ -45,10 +45,10 @@ jobs:
           test -z "$(git status --porcelain)"
           test -f /usr/share/aclocal/progtest.m4
           git rev-parse HEAD
-          cmake -S src -B build -G "MSYS Makefiles" -DCMAKE_BUILD_TYPE=Release -DBUILD_SINGE=ON
+          cmake -S src -B build -G "MSYS Makefiles" -DCMAKE_BUILD_TYPE=Release -DBUILD_SINGE=ON -DCMAKE_CXX_STANDARD_LIBRARIES='-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32 -lz'
           export ACLOCAL='aclocal --system-acdir=/usr/share/aclocal'
           export ACLOCAL_PATH=/usr/share/aclocal
-          cmake --build build --parallel 2
+          cmake --build build --parallel 4
           test -f build/hypseus.exe
       - name: Package runtime and check version
         shell: msys2 {0}
@@ -61,6 +61,7 @@ jobs:
           cp doc/hypinput*.ini package/
           # Include MSYS2 native runtime DLLs, including optional SDL codecs loaded dynamically.
           find /ucrt64/bin -maxdepth 1 -type f -iname '*.dll' -exec cp -t package {} +
+          cp -r /ucrt64/share/licenses package/dependency-licenses
           git rev-parse HEAD > package/SOURCE-COMMIT.txt
           pacman -Q > package/BUILD-PACKAGES.txt
           cd package
