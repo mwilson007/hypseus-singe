@@ -1,0 +1,69 @@
+--- a/libmpeg2/idct_mmx.c
++++ b/libmpeg2/idct_mmx.c
+@@ -32,6 +32,17 @@
+ #include "mpeg2_internal.h"
+ #include "mmx.h"
+ 
++/* The legacy asm manages XMM/MMX registers itself without compiler
++ * constraints. On Win64 keep compiler-generated code out of those registers.
++ * The SSE2 entry points below use SysV ABI; their Win64 wrappers are in idct.c.
++ */
++#if defined(_WIN64) && defined(__x86_64__) && defined(__GNUC__) && !defined(__clang__)
++#pragma GCC target("general-regs-only")
++#define SSE2_RAW(name) __attribute__((sysv_abi, noinline, noipa)) name##_sysv
++#else
++#define SSE2_RAW(name) name
++#endif
++
+ #define ROW_SHIFT 15
+ #define COL_SHIFT 6
+ 
+@@ -1222,7 +1233,7 @@
+     movq_r2m (mm3, *(dest + 2*stride));
+ }
+ 
+-void mpeg2_idct_copy_sse2 (int16_t * const block, uint8_t * const dest,
++void SSE2_RAW(mpeg2_idct_copy_sse2) (int16_t * const block, uint8_t * const dest,
+ 			   const int stride)
+ {
+     sse2_idct (block);
+@@ -1230,7 +1241,7 @@
+     sse2_block_zero (block);
+ }
+ 
+-void mpeg2_idct_add_sse2 (const int last, int16_t * const block,
++void SSE2_RAW(mpeg2_idct_add_sse2) (const int last, int16_t * const block,
+ 			  uint8_t * const dest, const int stride)
+ {
+     if (last != 129 || (block[0] & (7 << 4)) == (4 << 4)) {
+--- a/libmpeg2/idct.c
++++ b/libmpeg2/idct.c
+@@ -233,6 +233,28 @@
+     }
+ }
+ 
++/* Windows x64 requires XMM6-XMM15 to survive a call. The original
++ * SSE2 assembly uses them without declaring clobbers. Calling the isolated
++ * SysV-ABI routines from ordinary Win64 functions makes GCC generate the
++ * required saves/restores (and proper unwind information).
++ */
++#if defined(_WIN64) && defined(__x86_64__) && defined(__GNUC__) && !defined(__clang__)
++extern __attribute__((sysv_abi)) void mpeg2_idct_copy_sse2_sysv
++    (int16_t * block, uint8_t * dest, int stride);
++extern __attribute__((sysv_abi)) void mpeg2_idct_add_sse2_sysv
++    (int last, int16_t * block, uint8_t * dest, int stride);
++
++void mpeg2_idct_copy_sse2 (int16_t * block, uint8_t * dest, int stride)
++{
++    mpeg2_idct_copy_sse2_sysv (block, dest, stride);
++}
++
++void mpeg2_idct_add_sse2 (int last, int16_t * block, uint8_t * dest, int stride)
++{
++    mpeg2_idct_add_sse2_sysv (last, block, dest, stride);
++}
++#endif
++
+ void mpeg2_idct_init (uint32_t accel)
+ {
+ #ifdef ARCH_X86
