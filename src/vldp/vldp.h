@@ -51,6 +51,9 @@ struct yuv_buf {
 // since this is C and not C++, we can't use booleans ...
 enum { VLDP_FALSE = 0, VLDP_TRUE = 1 } typedef VLDP_BOOL;
 
+// Set once during command-line parsing, before the VLDP thread is started.
+void vldp_set_mpeg2_no_simd(VLDP_BOOL enabled);
+
 // callback functions and state information provided to VLDP from the parent
 // thread
 struct vldp_in_info {
