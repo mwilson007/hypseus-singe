@@ -51,6 +51,7 @@ jobs:
           cmake --build build --parallel 4
           test -f build/hypseus.exe
       - name: Package runtime and check version
+        timeout-minutes: 5
         shell: msys2 {0}
         run: |
           set -euxo pipefail
@@ -65,7 +66,8 @@ jobs:
           git rev-parse HEAD > package/SOURCE-COMMIT.txt
           pacman -Q > package/BUILD-PACKAGES.txt
           cd package
-          ./hypseus.exe -version 2>&1 | tee VERSION.txt
+          timeout 60s ./hypseus.exe -apiversion | tee VERSION.txt
+          grep -Fx 'v3.0.2' VERSION.txt
           sha256sum hypseus.exe > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
