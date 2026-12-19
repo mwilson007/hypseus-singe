@@ -1,7 +1,7 @@
-name: Hypseus Singe Windows x64 (matched SDL)
+name: Hypseus Singe Windows x64 (MPEG2 portable C diagnostic)
 on:
   push:
-    branches: ['build/windows-x64-sdl-matched']
+    branches: ['build/windows-x64-mpeg2-c']
   workflow_dispatch:
 permissions:
   contents: read
@@ -56,7 +56,7 @@ jobs:
           grep -Fx 'mingw-w64-ucrt-x86_64-sdl3-image 3.4.4-1' sdl-versions.txt
           grep -Fx 'mingw-w64-ucrt-x86_64-sdl3-ttf 3.2.2-3' sdl-versions.txt
           grep -Fx 'mingw-w64-ucrt-x86_64-sdl3-mixer 3.2.4-1' sdl-versions.txt
-      - name: Compile clean upstream source
+      - name: Compile MPEG2 portable C diagnostic
         shell: msys2 {0}
         run: |
           set -euxo pipefail
@@ -68,6 +68,12 @@ jobs:
           test -z "$(git status --porcelain)"
           test -f /usr/share/aclocal/progtest.m4
           git rev-parse HEAD
+          # Diagnostic only: set the libmpeg2 acceleration mask before its first initialization.
+          # All other emulator source and build settings are identical to the matched-SDL build.
+          test "$(grep -Fc '    g_mpeg_data = mpeg2_init();' src/vldp/vldp_internal.cpp)" -eq 1
+          sed -i '/^    g_mpeg_data = mpeg2_init();$/i\    const uint32_t accel = mpeg2_accel(0);\n    LOGI << fmt("MPEG2 portable C diagnostic: acceleration mask 0x%x", accel);' src/vldp/vldp_internal.cpp
+          git diff --check
+          git diff -- src/vldp/vldp_internal.cpp
           cmake -S src -B build -G "MSYS Makefiles" -DCMAKE_BUILD_TYPE=Release -DBUILD_SINGE=ON -DCMAKE_CXX_STANDARD_LIBRARIES='-lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32 -lz'
           export ACLOCAL='aclocal --system-acdir=/usr/share/aclocal'
           export ACLOCAL_PATH=/usr/share/aclocal
@@ -87,14 +93,15 @@ jobs:
           find /ucrt64/bin -maxdepth 1 -type f -iname '*.dll' -exec cp -t package {} +
           cp -r /ucrt64/share/licenses package/dependency-licenses
           git rev-parse HEAD > package/SOURCE-COMMIT.txt
+          git diff -- src/vldp/vldp_internal.cpp > package/DECODER-DIAGNOSTIC.patch
           pacman -Q > package/BUILD-PACKAGES.txt
           cp "$(cygpath -u "$RUNNER_TEMP")/sdl-pins/sdl-versions.txt" package/SDL-VERSIONS.txt
           cd package
           timeout 60s ./hypseus.exe -apiversion | tee VERSION.txt
-          grep -Fx 'v3.0.2' VERSION.txt
+          grep -Fx 'v3.0.2-dirty' VERSION.txt
           sha256sum hypseus.exe > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: hypseus-singe-windows-x64-sdl-3.4.14
+          name: hypseus-singe-windows-x64-mpeg2-portable-c
           path: upstream/package/
           if-no-files-found: error
