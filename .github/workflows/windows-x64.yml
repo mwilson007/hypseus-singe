@@ -1,7 +1,7 @@
-name: Hypseus Singe Windows x64 (matched SDL)
+name: Hypseus Singe Windows x64 (selectable MPEG2 decoder)
 on:
   push:
-    branches: ['build/windows-x64-sdl-matched']
+    branches: ['build/windows-x64-mpeg2-option']
   workflow_dispatch:
 permissions:
   contents: read
@@ -56,15 +56,16 @@ jobs:
           grep -Fx 'mingw-w64-ucrt-x86_64-sdl3-image 3.4.4-1' sdl-versions.txt
           grep -Fx 'mingw-w64-ucrt-x86_64-sdl3-ttf 3.2.2-3' sdl-versions.txt
           grep -Fx 'mingw-w64-ucrt-x86_64-sdl3-mixer 3.2.4-1' sdl-versions.txt
-      - name: Compile clean upstream source
+      - name: Compile custom source with MPEG2 decoder selection
         shell: msys2 {0}
         run: |
           set -euxo pipefail
-          git -c core.autocrlf=false clone --no-checkout https://github.com/DirtBagXon/hypseus-singe.git upstream
+          git -c core.autocrlf=false clone --no-checkout https://github.com/mwilson007/hypseus-singe.git upstream
           cd upstream
           git config core.autocrlf false
           git config core.filemode false
-          git checkout --detach a16e2521ee3233ef20c44e562008c47f4b4293df
+          git fetch --tags https://github.com/DirtBagXon/hypseus-singe.git
+          git checkout --detach "$GITHUB_SHA"
           test -z "$(git status --porcelain)"
           test -f /usr/share/aclocal/progtest.m4
           git rev-parse HEAD
@@ -82,7 +83,9 @@ jobs:
           mkdir -p package/{roms,ram,vldp,singe}
           cp build/hypseus.exe LICENSE package/
           cp -r pics fonts midi sound package/
-          cp doc/hypinput*.ini package/
+          cp doc/hypinput*.ini doc/CmdLine.md package/
+          git diff a16e2521ee3233ef20c44e562008c47f4b4293df HEAD -- src/vldp/vldp.h src/vldp/vldp_internal.cpp src/io/cmdline.cpp doc/CmdLine.md > package/MPEG2-OPTION.patch
+          printf '%s\n' 'Custom Hypseus Singe v3.0.2: MPEG2 decoder selection' 'Add -mpeg2nosimd to your normal game command to disable MPEG2 SIMD acceleration.' 'Without the option, normal upstream acceleration selection is retained.' 'Use the option for affected Daphne and Singe games.' > package/README-MPEG2.txt
           # Include MSYS2 native runtime DLLs, including optional SDL codecs loaded dynamically.
           find /ucrt64/bin -maxdepth 1 -type f -iname '*.dll' -exec cp -t package {} +
           cp -r /ucrt64/share/licenses package/dependency-licenses
@@ -91,10 +94,10 @@ jobs:
           cp "$(cygpath -u "$RUNNER_TEMP")/sdl-pins/sdl-versions.txt" package/SDL-VERSIONS.txt
           cd package
           timeout 60s ./hypseus.exe -apiversion | tee VERSION.txt
-          grep -Fx 'v3.0.2' VERSION.txt
+          grep -Ex 'v3\.0\.2(-[0-9]+)?' VERSION.txt
           sha256sum hypseus.exe > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: hypseus-singe-windows-x64-sdl-3.4.14
+          name: hypseus-singe-windows-x64-mpeg2-option
           path: upstream/package/
           if-no-files-found: error
