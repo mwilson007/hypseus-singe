@@ -102,11 +102,16 @@ struct precache_entry_s s_sPreCacheEntries[MAX_PRECACHE_FILES]; // struct array
 
 static FILE *g_mpeg_handle     = NULL; // mpeg file we currently have open
 static mpeg2dec_t *g_mpeg_data = NULL; // structure for libmpeg2's state
-static VLDP_BOOL g_mpeg2_no_simd = VLDP_FALSE;
+// Diagnostic Windows x64 build: bypass SSE2 by default but retain MMXEXT.
+#if defined(_WIN64) && defined(__x86_64__)
+static VLDP_MPEG2_MODE g_mpeg2_mode = VLDP_MPEG2_MMXEXT;
+#else
+static VLDP_MPEG2_MODE g_mpeg2_mode = VLDP_MPEG2_AUTO;
+#endif
 
-void vldp_set_mpeg2_no_simd(VLDP_BOOL enabled)
+void vldp_set_mpeg2_mode(VLDP_MPEG2_MODE mode)
 {
-    g_mpeg2_no_simd = enabled;
+    g_mpeg2_mode = mode;
 }
 static uint64_t g_frame_position[MAX_LDP_FRAMES] = {0}; // the file position of
                                                       // each I frame
@@ -135,9 +140,28 @@ int idle_handler(void *surface)
 {
     int done = 0;
 
-    // libmpeg2 chooses its acceleration paths on the first initialization.
-    if (g_mpeg2_no_simd)
-        mpeg2_accel(0);
+    // libmpeg2 caches the first selected acceleration mask for this process.
+    uint32_t requested = MPEG2_ACCEL_DETECT;
+    const char *mode = "auto";
+    switch (g_mpeg2_mode) {
+    case VLDP_MPEG2_MMX:
+        requested = MPEG2_ACCEL_X86_MMX;
+        mode = "MMX";
+        break;
+    case VLDP_MPEG2_MMXEXT:
+        requested = MPEG2_ACCEL_X86_MMX | MPEG2_ACCEL_X86_MMXEXT;
+        mode = "MMXEXT";
+        break;
+    case VLDP_MPEG2_NOSIMD:
+        requested = 0;
+        mode = "portable C";
+        break;
+    default:
+        break;
+    }
+    const uint32_t actual = mpeg2_accel(requested);
+    LOGI << fmt("MPEG2 decoder: %s, requested mask 0x%08x, actual mask 0x%08x",
+                mode, (unsigned)requested, (unsigned)actual);
 
     g_mpeg_data = mpeg2_init();
 
