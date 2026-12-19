@@ -23,11 +23,20 @@ if( HAVE_DEPRECATED_NON_PROTOTYPE )
     string( APPEND LIBMPEG2_CFLAGS " -Wno-deprecated-non-prototype" )
 endif()
 
+# Apply the Win64 GCC ABI correction to the bundled pristine archive.
+set(LIBMPEG2_PATCH_STEP)
+if(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8 AND CMAKE_C_COMPILER_ID STREQUAL "GNU")
+    find_program(LIBMPEG2_PATCH_EXECUTABLE NAMES patch REQUIRED)
+    set(LIBMPEG2_PATCH_STEP PATCH_COMMAND ${LIBMPEG2_PATCH_EXECUTABLE}
+        -p1 -i "${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/libmpeg2/windows-x64-sse2.patch")
+endif()
+
 externalproject_add( libmpeg2
 	PREFIX ${CMAKE_CURRENT_BINARY_DIR}/3rdparty
 	URL ../../../src/3rdparty/libmpeg2/libmpeg2-master.tgz
 	URL_HASH SHA256=5cbf94a93995b485ffe0040bf3221264c2dfe836d316d24c33b58fe808d985b5
 
+	${LIBMPEG2_PATCH_STEP}
 	CONFIGURE_COMMAND
 		<SOURCE_DIR>/configure
 		${CONFIGURE_ARGS}
