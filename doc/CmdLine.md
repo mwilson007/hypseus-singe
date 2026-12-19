@@ -78,9 +78,9 @@ Refer also to **bezel arguments** [here](Bezels.md)
 | -luma <0-8>                      | Enable luminance filtering on MPEG video. [Default: 4]        |
 | -manymouse                       | Use the alternate ManyMouse input system. Provides *Absolute* coordinates on supported devices. |
 | -min_seek_delay \<ms>            | The minimum amount of milliseconds to force a seek to take (artificial delay). 0 = disabled. |
-| -mpeg2auto                       | Use automatic CPU acceleration detection (upstream behavior). |
+| -mpeg2auto                       | Use automatic CPU acceleration detection (default). |
 | -mpeg2mmx                        | Force MMX acceleration (x86/x64). |
-| -mpeg2mmxext                     | Force MMX and MMXEXT, excluding SSE2/SSE3 (default in this diagnostic Windows x64 build). |
+| -mpeg2mmxext                     | Force MMX and MMXEXT, excluding SSE2/SSE3 (fallback in this Windows x64 build). |
 | -mpeg2nosimd                     | Disable MPEG2 decoder SIMD acceleration; portable C decoder. |
 | -monochrome                      | Display VLDP video as grayscale monochrome [Just a gimmick]   |
 | -nocrc                           | Disables CRC32 checking (not recommended).                    |
