@@ -1132,12 +1132,20 @@ bool parse_cmd_line(int argc, char **argv)
                     result = false;
                 }
             }
+            else if (strcasecmp(s, "-mpeg2auto") == 0) {
+                vldp_set_mpeg2_mode(VLDP_MPEG2_AUTO);
+            }
+            else if (strcasecmp(s, "-mpeg2mmx") == 0) {
+                vldp_set_mpeg2_mode(VLDP_MPEG2_MMX);
+            }
+            else if (strcasecmp(s, "-mpeg2mmxext") == 0) {
+                vldp_set_mpeg2_mode(VLDP_MPEG2_MMXEXT);
+            }
+            else if (strcasecmp(s, "-mpeg2nosimd") == 0) {
+                vldp_set_mpeg2_mode(VLDP_MPEG2_NOSIMD);
+            }
             // Note this is now (Default)
             // This avoids the CPU intensive conversion on SBC's
-            else if (strcasecmp(s, "-mpeg2nosimd") == 0) {
-                vldp_set_mpeg2_no_simd(VLDP_TRUE);
-                printline("MPEG2 SIMD acceleration disabled");
-            }
             else if (strcasecmp(s, "-texturestream") == 0) {
                 if (video::get_textureaccess() == SDL_TEXTUREACCESS_TARGET)
                     printline("Reassigning TEXTUREACCESS_STREAMING");
